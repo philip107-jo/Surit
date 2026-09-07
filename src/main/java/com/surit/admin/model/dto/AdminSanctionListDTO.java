@@ -19,5 +19,6 @@ public class AdminSanctionListDTO {
 	private String  endAt;
 	private String  releasedAt;
 	private String  adminId;
+	private String  releasedBy;      // 해제한 관리자 (해제 전이면 null)
 	private Integer daysLeft;        // 남은 일수 (영구면 null)
 }

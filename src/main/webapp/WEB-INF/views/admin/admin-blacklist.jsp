@@ -179,7 +179,8 @@
 				<th class="blk-nowrap">종료</th>
 				<th class="blk-nowrap">해제</th>
 				<th class="center blk-col-sm">상태</th>
-				<th>처리자</th>
+				<th>정지시킨 관리자</th>
+				<th>해제한 관리자</th>
 			</tr>
 		</thead>
 		<tbody>
@@ -198,6 +199,7 @@
 					<td class="blk-nowrap">${empty s.releasedAt ? '-' : s.releasedAt}</td>
 					<td class="center"><span class="badge ${rCls}">${rTxt}</span></td>
 					<td><c:out value="${s.adminId}" /></td>
+					<td>${empty s.releasedBy ? '-' : s.releasedBy}</td>
 				</tr>
 			</c:forEach>
 		</tbody>

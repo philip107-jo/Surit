@@ -32,6 +32,10 @@ public interface ChatMapper {
 	List<ChatMessageDTO> selectMessages(Long roomId);
 	/*최근 메세지 N개만 방에*/
 	List<ChatMessageDTO> selectRecentMessages(@Param("roomId") Long roomId, @Param("limit")  int limit);
+	/* "이전 대화 더 보기" : beforeMessageId 보다 오래된 메시지 N개 */
+	List<ChatMessageDTO> selectOlderMessages(@Param("roomId") Long roomId,
+	                                         @Param("beforeMessageId") Long beforeMessageId,
+	                                         @Param("limit") int limit);
 	int insertMessage(ChatMessageDTO message);
 	int markAsRead(@Param("roomId") Long roomId, @Param("readerNo") Long readerNo);
 	int countUnread(@Param("roomId") Long roomId, @Param("readerNo") Long readerNo);

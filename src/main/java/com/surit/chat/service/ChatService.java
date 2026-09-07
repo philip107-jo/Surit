@@ -30,6 +30,8 @@ public interface ChatService {
 
 	/* 메시지 공통 */
 	List<ChatMessageDTO> getHistory(Long roomId);
+	/** "이전 대화 더 보기" : beforeMessageId 보다 오래된 메시지 */
+	List<ChatMessageDTO> getOlderMessages(Long roomId, Long beforeMessageId);
 	void saveMessage(ChatMessageDTO message);
 	void markAsRead(Long roomId, Long readerNo);
 }

@@ -135,6 +135,11 @@ public class ChatServiceImpl implements ChatService {
 	}
 
 	@Override
+	public List<ChatMessageDTO> getOlderMessages(Long roomId, Long beforeMessageId) {
+		return chatMapper.selectOlderMessages(roomId, beforeMessageId, RECENT_LIMIT);
+	}
+
+	@Override
 	@Transactional
 	public void saveMessage(ChatMessageDTO message) {
 		if (message.getMessageType() == null) {

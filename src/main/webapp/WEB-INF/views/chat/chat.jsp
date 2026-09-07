@@ -279,6 +279,15 @@
 			</div>
 
 			<div class="cx-body" id="chatBody">
+				<%-- 30개까지 채워졌다면 그 이전 대화가 더 있을 수 있다.
+				     30개 미만이면 selectRecentMessages 가 이미 방의 전체 메시지를
+				     다 가져온 것이므로 버튼을 아예 그리지 않는다. --%>
+				<c:if test="${fn:length(history) >= 30}">
+					<div class="cx-more" id="loadMoreWrap" style="text-align:center;margin-bottom:18px">
+						<button type="button" id="loadMoreBtn" class="btn btn--ghost btn--sm">이전 대화 더 보기</button>
+					</div>
+				</c:if>
+
 				<%-- 날짜가 바뀌는 지점마다 구분선을 넣는다.
 				     sentAt 은 "MM-dd HH:mm" 형태라 앞 5글자가 날짜다. --%>
 				<c:set var="prevDate" value=""/>
@@ -322,10 +331,18 @@
 				var roomId = ${room.roomId};
 				var myNo   = ${myNo};
 
-				var body      = document.getElementById('chatBody');
-				var input     = document.getElementById('msgInput');
-				var sendBtn   = document.getElementById('sendBtn');
-				var connState = document.getElementById('connState');
+				var body         = document.getElementById('chatBody');
+				var input        = document.getElementById('msgInput');
+				var sendBtn      = document.getElementById('sendBtn');
+				var connState    = document.getElementById('connState');
+				var loadMoreBtn  = document.getElementById('loadMoreBtn');
+				var loadMoreWrap = document.getElementById('loadMoreWrap');
+
+				<%-- 지금 화면에 걸린 가장 오래된 메시지 번호(더 불러올 때 커서로 씀)
+				     와 그 메시지의 날짜(구분선 중복 방지용). --%>
+				var oldestId = <c:choose><c:when test="${not empty history}">${history[0].messageId}</c:when><c:otherwise>null</c:otherwise></c:choose>;
+				var topDate  = "<c:if test="${not empty history}"><c:out value="${fn:substring(history[0].sentAt, 0, 5)}"/></c:if>";
+				var hasMore  = ${fn:length(history) >= 30 ? 'true' : 'false'};
 
 				var stomp = null;
 
@@ -335,7 +352,7 @@
 
 				// ★ innerHTML 로 남의 메시지를 넣으면 스크립트 태그가 그대로 실행된다.
 				//   글자는 반드시 textContent 로만 넣는다.
-				function appendMessage(m) {
+				function buildMessageNode(m) {
 					var mine = Number(m.senderNo) === myNo;
 
 					var row = document.createElement('div');
@@ -370,8 +387,103 @@
 					time.textContent = (m.sentAt || '').substring(6);
 					row.appendChild(time);
 
-					body.appendChild(row);
+					return row;
+				}
+
+				function buildDateNode(dateStr) {
+					var div = document.createElement('div');
+					div.className = 'cx-date';
+					var span = document.createElement('span');
+					span.textContent = dateStr.substring(0, 2) + '월 ' + dateStr.substring(3, 5) + '일';
+					div.appendChild(span);
+					return div;
+				}
+
+				function appendMessage(m) {
+					body.appendChild(buildMessageNode(m));
 					body.scrollTop = body.scrollHeight;
+				}
+
+				<%-- "이전 대화 더 보기" 로 받아온 배치(오름차순)를 맨 위에 끼워 넣는다.
+				     스크롤 위치를 유지해야 화면이 갑자기 튀지 않는다. --%>
+				function prependMessages(list) {
+					if (!list || list.length === 0) {
+						hasMore = false;
+						if (loadMoreWrap) { loadMoreWrap.remove(); }
+						return;
+					}
+
+					var frag = document.createDocumentFragment();
+					var prevDate = null;
+					var dividerAtTopDate = null;
+
+					for (var i = 0; i < list.length; i++) {
+						var m = list[i];
+						var d = (m.sentAt || '').substring(0, 5);
+						if (d !== prevDate) {
+							var divider = buildDateNode(d);
+							frag.appendChild(divider);
+							prevDate = d;
+							// 배치의 마지막 날짜 그룹이 지금 화면 맨 위 날짜와 같으면
+							// 이 구분선은 중복이라 나중에 지운다.
+							dividerAtTopDate = (d === topDate) ? divider : null;
+						}
+						frag.appendChild(buildMessageNode(m));
+					}
+
+					if (dividerAtTopDate) {
+						frag.removeChild(dividerAtTopDate);
+					}
+
+					oldestId = list[0].messageId;
+					topDate  = (list[0].sentAt || '').substring(0, 5);
+
+					var oldScrollHeight = body.scrollHeight;
+					var oldScrollTop    = body.scrollTop;
+
+					// "더 보기" 버튼은 항상 맨 위에 남아 있어야 다음 클릭도 받을 수 있다.
+					// 버튼 바로 다음 자리에 끼워 넣는다 (버튼이 없으면 맨 앞).
+					var anchor = (loadMoreWrap && loadMoreWrap.parentNode === body)
+						? loadMoreWrap.nextSibling
+						: body.firstChild;
+					body.insertBefore(frag, anchor);
+
+					body.scrollTop = oldScrollTop + (body.scrollHeight - oldScrollHeight);
+
+					if (list.length < 30) {
+						hasMore = false;
+						if (loadMoreWrap) { loadMoreWrap.remove(); }
+					}
+				}
+
+				if (loadMoreBtn) {
+					loadMoreBtn.addEventListener('click', function () {
+						if (!hasMore || oldestId == null) { return; }
+
+						loadMoreBtn.disabled = true;
+						loadMoreBtn.textContent = '불러오는 중…';
+
+						fetch('/chat/' + roomId + '/messages/older?beforeMessageId=' + oldestId,
+								{ credentials: 'same-origin' })
+							.then(function (res) {
+								if (!res.ok) { throw new Error('load failed'); }
+								return res.json();
+							})
+							.then(function (list) {
+								prependMessages(list);
+							})
+							.catch(function () {
+								loadMoreBtn.textContent = '불러오지 못했습니다 · 다시 시도';
+							})
+							.finally(function () {
+								if (hasMore && loadMoreBtn.isConnected) {
+									loadMoreBtn.disabled = false;
+									if (loadMoreBtn.textContent === '불러오는 중…') {
+										loadMoreBtn.textContent = '이전 대화 더 보기';
+									}
+								}
+							});
+					});
 				}
 
 				function setState(text, cls) {

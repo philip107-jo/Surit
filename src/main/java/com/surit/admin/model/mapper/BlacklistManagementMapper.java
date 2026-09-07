@@ -30,8 +30,8 @@ public interface BlacklistManagementMapper {
 	                   @Param("days") Integer days,
 	                   @Param("adminId") String adminId);
 
-	/** 수동 해제 */
-	int releaseSanction(@Param("sanctionId") Long sanctionId);
+	/** 수동 해제. adminId 는 이 제재를 해제한 관리자 (감사 추적용) */
+	int releaseSanction(@Param("sanctionId") Long sanctionId, @Param("adminId") String adminId);
 
 	int updateUserStatus(@Param("userNo") Long userNo, @Param("status") String status);
 

@@ -52,9 +52,9 @@ public class BlacklistManagementServiceImpl implements BlacklistManagementServic
 
 	@Override
 	@Transactional
-	public void release(Long sanctionId) {
-		// 1) 해당 제재를 해제 표시
-		blacklistMapper.releaseSanction(sanctionId);
+	public void release(Long sanctionId, String adminId) {
+		// 1) 해당 제재를 해제 표시 (누가 해제했는지도 같이 남긴다)
+		blacklistMapper.releaseSanction(sanctionId, adminId);
 		// 2) 남아있는 다른 정지가 없으면 계정도 ACTIVE 로
 		blacklistMapper.syncExpiredSuspensions();
 	}

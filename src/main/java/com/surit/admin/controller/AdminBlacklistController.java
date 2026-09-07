@@ -63,7 +63,7 @@ public class AdminBlacklistController {
 			return "redirect:/admin/login?returnUri=/admin/blacklist";
 		}
 
-		blacklistService.release(sanctionId);
+		blacklistService.release(sanctionId, adminId);
 		ra.addFlashAttribute("msg", "제재를 해제했습니다.");
 		return "redirect:/admin/blacklist";
 	}

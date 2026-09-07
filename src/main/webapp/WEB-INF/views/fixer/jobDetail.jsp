@@ -66,6 +66,11 @@
 			<dt>방문 주소</dt><dd><c:out value="${job.serviceAddress}"/></dd>
 			<dt>방문 일시</dt><dd class="muted">채팅에서 시간을 협의하고 일정을 확정해주세요.</dd>
 		</dl>
+		<c:if test="${job.statusCode eq 'REQ_03'}">
+			<div style="margin-top:18px;padding-top:18px;border-top:1px solid var(--g-100)">
+				<a class="btn btn--ghost" href="${pageContext.request.contextPath}/fixer/bookings/${job.requestId}">예약 취소하기</a>
+			</div>
+		</c:if>
 	</div>
 
 	<!-- 내 견적 -->

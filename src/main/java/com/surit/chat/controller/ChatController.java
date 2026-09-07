@@ -2,11 +2,16 @@ package com.surit.chat.controller;
 
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 
+import com.surit.chat.dto.ChatMessageDTO;
 import com.surit.chat.dto.ChatRoomDTO;
 import com.surit.chat.service.ChatService;
 import com.surit.chat.util.ChatLoginResolver;
@@ -171,6 +176,28 @@ public class ChatController {
 		return "chat/chat";
 	}
 	
+	/**
+	 * "이전 대화 더 보기" 가 호출하는 AJAX 엔드포인트.
+	 * beforeMessageId 보다 오래된 메시지를 최근 것부터 최대 30개 돌려준다.
+	 *
+	 * ★ STOMP 쪽(ChatStompController)과 똑같이 canAccess 로
+	 *   남의 방 메시지를 못 훔쳐보게 막는다.
+	 */
+	@GetMapping("/chat/{roomId}/messages/older")
+	@ResponseBody
+	public ResponseEntity<List<ChatMessageDTO>> olderMessages(
+			@PathVariable Long roomId,
+			@RequestParam Long beforeMessageId,
+			HttpSession session) {
+
+		Long myNo = ChatLoginResolver.resolveUserNo(session);
+		if (myNo == null || !chatService.canAccess(roomId, myNo)) {
+			return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+		}
+
+		return ResponseEntity.ok(chatService.getOlderMessages(roomId, beforeMessageId));
+	}
+
 	/**
 	 * 고객센터 [1:1 문의하기] 버튼이 오는 곳.
 	 * GET /support/chat
